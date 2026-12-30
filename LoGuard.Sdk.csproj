@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>LoGuardSecurity.Sdk</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Authors>LoGuard Security</Authors>
     <Company>LoGuard Security</Company>
     <Description>Official .NET SDK for LoGuard security monitoring.</Description>

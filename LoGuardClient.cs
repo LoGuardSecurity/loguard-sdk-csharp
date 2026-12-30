@@ -10,6 +10,7 @@ namespace LoGuard.Sdk;
 public partial class LoGuardClient
 {
     private readonly string _apiKey;
+    internal string ContextApiKey => _apiKey;
     private readonly string _baseUrl;
     private readonly string _env;
     private readonly TimeSpan _timeout;
@@ -26,7 +27,7 @@ public partial class LoGuardClient
     /// <param name="allowInsecureTransport">Allows a plain http:// <paramref name="baseUrl"/> for local development. Never use this against a real deployment.</param>
     /// <exception cref="LoGuardAuthException">Thrown when <paramref name="apiKey"/> is empty.</exception>
     /// <exception cref="LoGuardValidationException">Thrown when <paramref name="baseUrl"/> isn't https:// and <paramref name="allowInsecureTransport"/> is false.</exception>
-    public LoGuardClient(string apiKey, string baseUrl = "https://loguard.org",
+    public LoGuardClient(string apiKey, string baseUrl = "https://api.loguard.org",
         string env = "production", int timeoutMs = 10000, int retries = 3, string? service = null,
         bool allowInsecureTransport = false)
     {

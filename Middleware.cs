@@ -52,6 +52,11 @@ public class LoGuardMiddlewareOptions
     public HashSet<int> TrackStatuses { get; set; } = [400, 401, 403, 404, 429, 500, 502, 503];
     public string[] TrackHeaders { get; set; } = [];
     public string[] TrustedProxies { get; set; } = [];
+    /// <summary>Optional application user id (only a keyed hash is sent). Defaults to User.Identity.Name.</summary>
+    public Func<HttpContext, string?>? GetUserId { get; set; }
+    /// <summary>Optional application session id (only a keyed hash is sent). Defaults to ISession.Id or a session cookie.</summary>
+    public Func<HttpContext, string?>? GetSessionId { get; set; }
+    public string[] SessionCookies { get; set; } = SessionContext.DefaultSessionCookies;
 }
 
 /// <summary>ASP.NET Core middleware for tracking HTTP errors as LoGuard
@@ -63,6 +68,7 @@ public class LoGuardMiddleware
     private readonly LoGuardMiddlewareOptions _opts;
     private readonly string[] _trackHeaders;
     private readonly HttpCapturePolicy _capture;
+    private readonly byte[]? _contextKey;
 
     public LoGuardMiddleware(RequestDelegate next, LoGuardClient client, LoGuardMiddlewareOptions opts)
     {
@@ -77,7 +83,11 @@ public class LoGuardMiddleware
             TrackStatuses = new HashSet<int>(opts.TrackStatuses),
             TrackHeaders = opts.TrackHeaders.ToArray(),
             TrustedProxies = opts.TrustedProxies.ToArray(),
+            GetUserId = opts.GetUserId,
+            GetSessionId = opts.GetSessionId,
+            SessionCookies = opts.SessionCookies.ToArray(),
         };
+        _contextKey = SessionContext.Key(client.ContextApiKey);
         _capture = new HttpCapturePolicy(opts.MaxBodyBytes, opts.MaxJsonDepth);
 
         // Enforced in code, not just documented -- same protection as the
@@ -133,8 +143,28 @@ public class LoGuardMiddleware
                         else if (observed.Unavailable || !observed.Complete) meta["body_unavailable"] = true;
                         else foreach (var pair in _capture.Body(observed.Captured, context.Request.ContentType)) meta[pair.Key] = pair.Value;
                     }
+                    string? userId = null;
+                    try
+                    {
+                        userId = _opts.GetUserId?.Invoke(context);
+                        // Without an explicit resolver the authenticated name is used for the hashed ctx only.
+                        string? account = userId ?? context.User?.Identity?.Name;
+                        string? sid = _opts.GetSessionId?.Invoke(context);
+                        if (string.IsNullOrEmpty(sid))
+                        {
+                            try
+                            {
+                                var feature = context.Features.Get<Microsoft.AspNetCore.Http.Features.ISessionFeature>();
+                                if (feature?.Session is { IsAvailable: true } sess) sid = sess.Id;
+                            }
+                            catch (Exception) { /* session not configured */ }
+                        }
+                        if (string.IsNullOrEmpty(sid)) sid = SessionContext.FromCookies(context, _opts.SessionCookies);
+                        foreach (var pair in SessionContext.Meta(sid, account, _contextKey)) meta[pair.Key] = pair.Value;
+                    }
+                    catch (Exception) { /* context is optional */ }
                     string type = status == 401 ? "login_failed" : (_opts.SecurityCapture ? "http_request" : "http_error");
-                    _client.TryQueueHttp(new EventInput(type, IpHelper.GetRealIp(context, _opts.TrustedProxies), context.Request.Path, status, Meta: meta));
+                    _client.TryQueueHttp(new EventInput(type, IpHelper.GetRealIp(context, _opts.TrustedProxies), context.Request.Path, status, UserId: userId, Meta: meta));
                 }
             }
             catch (Exception) { /* Collection failure must not replace application outcomes. */ }

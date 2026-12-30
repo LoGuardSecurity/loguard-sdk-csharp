@@ -17,7 +17,7 @@ using LoGuard.Sdk;
 
 await using var client = new LoGuardClient(
     apiKey: Environment.GetEnvironmentVariable("LOGUARD_API_KEY")!,
-    baseUrl: "https://loguard.org",
+    baseUrl: "https://api.loguard.org",
     env: "production");
 
 // Track a failed login attempt
@@ -90,3 +90,7 @@ UTF-8 truncation, field budgets and depth/size boundaries. Native tests cover
 framework stream handling and delivery separately. Passing these vectors does
 not establish staging delivery or identical behavior for every possible input.
 Filtering field names does not identify all personal or sensitive values.
+
+## Session context (entity analytics)
+
+The HTTP integration attaches `meta.ctx = "s=<hash>; a=<hash>"`: keyed HMAC-SHA256 hashes of the server-side session id and the user id (key derived from your API key, or `LOGUARD_CONTEXT_KEY`). Raw session ids and user ids are never sent in `ctx`. This lets LoGuard detect session hijacking (one session from many networks), account switching inside one session and session floods. The session id is taken from the framework session or a standard session cookie; pass your own resolver if you use a custom cookie. The hash is identical across all LoGuard SDKs.

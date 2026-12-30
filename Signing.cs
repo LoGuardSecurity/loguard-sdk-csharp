@@ -11,7 +11,7 @@ namespace LoGuard.Sdk;
 /// </summary>
 internal static class Signing
 {
-    private const string SdkVersion = "0.1.0";
+    private const string SdkVersion = "0.2.0";
 
     /// <summary>
     /// Serializes the payload to JSON bytes. Key order doesn't need to

@@ -33,14 +33,14 @@ public class ClientConfigurationTests
     [Fact]
     public void Constructor_AcceptsHttpsBaseUrl()
     {
-        var client = new LoGuardClient("lg_live_x", baseUrl: "https://loguard.org", allowInsecureTransport: true);
+        var client = new LoGuardClient("lg_live_x", baseUrl: "https://api.loguard.org", allowInsecureTransport: true);
         Assert.NotNull(client);
     }
 
     [Fact]
     public void Constructor_DoesNotThrowWithOnlyApiKeyProvided()
     {
-        // Defaults (https://loguard.org, production, 10s timeout, 3
+        // Defaults (https://api.loguard.org, production, 10s timeout, 3
         // retries) should all be valid on their own.
         var client = new LoGuardClient("lg_live_x", allowInsecureTransport: true);
         Assert.NotNull(client);
